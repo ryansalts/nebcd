@@ -6,6 +6,8 @@ on:
   # Rebuild every night so past events drop off and Mobilize shifts stay current,
   # even when nobody edits the site. Runs around 1 AM Central (06:15 UTC).
   # GitHub may start scheduled runs a few minutes late; that's normal.
+  # Note: GitHub pauses scheduled runs in a public repo after 60 days with no commits.
+  # If that happens, the Actions tab shows an "Enable workflow" button.
   schedule:
     - cron: '15 6 * * *'
   workflow_dispatch:
@@ -22,27 +24,30 @@ concurrency:
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+    # A normal build takes under a minute. This stops a stuck run (for example,
+    # Mobilize not answering) instead of letting it sit for hours.
+    timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
-          node-version: '20'
+          node-version: '24'
 
       # Builds the finished site into _site/ and checks it before publishing.
       # If the check fails, nothing is published and the live site stays as it was.
       - name: Build site
         run: node build.js
 
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
 
       # Only the finished site is published, not the data files, templates or build script.
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: '_site'
 
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
